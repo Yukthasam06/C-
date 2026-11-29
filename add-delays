@@ -1,30 +1,39 @@
-public void cleanupDB() {
+@Override
+	public List<Object[]> fetchSupervisorPlateOpenFeedbackReport(String fromDate, String toDate, int supervisorID) {
+        Session session = null;
+        Query query = null;
 
-Session session = null;
+        List<Object[]> supervisorPlateDTOList = null;
+        try
+        {
+        	String Sqlquery = DBQueriesConstants.REPORT_QUERY.SUPERVISOR_PLATE_OPEN_FEEDBACK_DETAIL;
+        	 
+            if(supervisorID > 0){
+            	Sqlquery += "AND B.ASSND_TO_SVISOR_ID_FK = :supervisorID ";
+            }
+            
+            Sqlquery += " GROUP BY A.FEEDBACK_ID ORDER BY G.CRITICALITY_ID IS NULL, G.CRITICALITY_ID ASC, B.INITIAL_FBK_TYPE DESC, DAYS DESC";
+            session = getSessionFactory().openSession();
+            query = session.createSQLQuery(Sqlquery);
+            query.setString("fromDate",fromDate);
+            query.setString("toDate",toDate + DAY_LAST_MIN);
+            
+            if(supervisorID > 0){
+            	query.setInteger("supervisorID",supervisorID);
+            }
+            
+            supervisorPlateDTOList = query.list();
+        }
+        catch (Exception e)
+        {
+            logger.error("Error: "+e.getMessage(),e);
+           
+        }
+        finally
+        {
+            session.close();
+        }
+        return supervisorPlateDTOList;
+    }
 
-try {
-
-session sessionFactory.openSession();
-
-session.createSQLQuery("DELETE FROM FLIGHT_CONNECTION_INFO").executeUpdate();
-
-session.createSQLQuery("ALTER TABLE FLIGHT_CONNECTION_INFO AUTO_INCREMENT = 1").executeUpdate();
-
-session.createSQL Query("DELETE FROM FLIGHT_ROUTE_INFO").executeUpdate();
-
-session.createSQLQuery("ALTER TABLE FLIGHT_ROUTE_INFO AUTO_INCREMENT = 1").executeUpdate();
-
-LOGGER.info("======Clean up DB successfull==========");
-
-} catch (Exception e) {
-
-LOGGER.error("EXCEPTION OCCURED IN CLEAN UP DB OF FLIGHT_ROUTE_INFO:-" + e.getMessage(), e);
-
-) finally {
-
-if (session != ull)
-
-session.close();
-
-}
-Even after execution of this code while executing the below script auto increment is not showing as 1
+String SUPERVISOR_PLATE_OPEN_FEEDBACK_DETAIL = "SELECT  A.FEEDBACK_ID, DATE_FORMAT(A.FEEDBACK_DATE,'%d/%m/%Y %H:%i'), DATE_FORMAT(B.ASSIGNED_ON,'%d/%m/%Y %H:%i'), GROUP_CONCAT(DISTINCT DATE_FORMAT(F.TASK_ASSIGNED_ON,'%d/%m/%Y %H:%i')), DATE_FORMAT(B.TARGET_DATE,'%d/%m/%Y %H:%i'), DATEDIFF(NOW(),A.FEEDBACK_DATE) DAYS, C.STATUS_DESC, D.CUST_NAME, IF(B.INITIAL_FBK_TYPE = 1, 'COMPLAINT', IF(B.INITIAL_FBK_TYPE = 2, 'QUERY', IF(B.INITIAL_FBK_TYPE = 3, 'SUGGESTION', IF(B.INITIAL_FBK_TYPE = 4, 'COMPLIMENT', null)))), S.SOURCE_NAME, G.CRITICALITY_NAME,A.PARENT_FEEDBACK_ID FROM CCMS_FEEDBACK_MASTER A LEFT JOIN CCMS_FBK_PROCESSING B ON B.FEEDBACK_ID_FK = A.FEEDBACK_ID LEFT JOIN CCMS_ACCBLE_TASKS F ON F.FEEDBACK_ID_FK = A.FEEDBACK_ID LEFT JOIN CCMS_FEEDBACK_STATUS C ON C.FBK_STATUS_ID = A.FEEDBACK_STATUS_ID_FK LEFT JOIN CCMS_CUSTOMER_MASTER D ON D.CUSTOMER_ID = A.CUSTOMER_ID_FK LEFT JOIN CCMS_SYSTEM_USERS E ON E.USER_ID = B.ASSND_TO_SVISOR_ID_FK LEFT JOIN SOURCES S ON A.SOURCE_OF_FBK_FK = S.SOURCE_ID LEFT JOIN CCMS_FBK_CRITICALITY_LEVELS G ON G.CRITICALITY_ID = B.CRITICALITY_ID_FK WHERE A.FEEDBACK_DATE >= :fromDate AND A.FEEDBACK_DATE <= :toDate AND A.DISABLED = 'N' AND B.CLOSED_ON IS NULL AND A.FEEDBACK_STATUS_ID_FK = 100 ";
